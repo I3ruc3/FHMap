@@ -328,8 +328,10 @@
       link.href = extra.url;
       link.textContent = extra.name + ' ↗';
     }
-    $('image-source').hidden = game !== 'fh3';
-    $('image-credit-local').hidden = game === 'fh3';
+    $('image-source').href =
+      'https://www.spriters-resource.com/xbox_one/forzahorizon' +
+      (game === 'fh2' ? '2' : '3') +
+      '/';
   }
   function changeGame(next) {
     if (game === next) return;

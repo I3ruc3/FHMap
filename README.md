@@ -131,4 +131,4 @@ FH2 法国与意大利点位来自 [KudosPrime Xbox One 地图](https://www.kudo
 
 KudosPrime 保存页没有风暴岛点位。风暴岛奖励广告牌坐标从 [Maka91 的完整点位图（XboxAchievements 托管）](https://www.xboxachievements.com/game/forza-horizon-2-xbox-one/guide/)中的 25 个蓝色标记中心提取；车房位置取自 [Classy Tech Calibrations 的攻略视频末尾](https://www.youtube.com/watch?v=Oug_58zd9dM&t=54)。参考图片、取点方式及配准结果保存在 `source/reference/fh2-*`、`source/fh2-storm-points.json` 和 `source/fh2-map-calibration.json`。风暴岛编号从 10001 起，属于本项目编号。
 
-FH2 底图使用用户提供的 `France & Italy.png`、`Storm Island.png`，保持原图朝向。通过地形特征配准至来源点位坐标，法国与意大利、风暴岛分别有 5485、4395 个配准内点，95% 残差分别约为高清原图的 2.1、2.7 像素。坐标来自公开地图及视频画面，未逐点进入游戏核验。
+FH2 底图来自 [The Spriters Resource 的 Forza Horizon 2（Xbox One）页面](https://www.spriters-resource.com/xbox_one/forzahorizon2/)。[France & Italy](https://www.spriters-resource.com/xbox_one/forzahorizon2/asset/602701/) 和 [Storm Island](https://www.spriters-resource.com/xbox_one/forzahorizon2/asset/602702/) 均由 Trekeln 上传，底图保留原图朝向。通过地形特征配准至来源点位坐标，法国与意大利、风暴岛分别有 5485、4395 个配准内点，95% 残差分别约为高清原图的 2.1、2.7 像素。坐标来自公开地图及视频画面，未逐点进入游戏核验。
