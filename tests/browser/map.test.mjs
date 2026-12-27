@@ -299,6 +299,90 @@ test('merge, replacement and import undo preserve progress', async () => {
     ['1', '1', null],
   );
 });
+function backupFile(name, id) {
+  const data = JSON.stringify({ app: 'fh3-local-map', version: 1, collected: [id] });
+  return { name, mimeType: 'application/json', buffer: Buffer.from(data) };
+}
+test('rejected backup files cannot replace progress using previous content', async () => {
+  await page.goto(url);
+  await ready();
+  await importProgress([2]);
+  await page.locator('#import-button').click();
+  await page.locator('#replace-progress').check();
+  const file = page.locator('#import-file'),
+    content = page.locator('#backup-content'),
+    submit = page.locator('#backup-submit'),
+    error = page.locator('#backup-error');
+  const valid = backupFile('valid.json', 1);
+  await file.setInputFiles(valid);
+  await until(async () => (await content.inputValue()) === valid.buffer.toString());
+  assert.ok(await submit.isEnabled());
+  await file.setInputFiles({ ...valid, name: 'large.json', buffer: Buffer.alloc(1024 * 1024 + 1) });
+  assert.match(await error.innerText(), /文件过大/);
+  assert.equal(await content.inputValue(), '');
+  assert.ok(await submit.isDisabled());
+  await submit.evaluate((button) => button.click());
+  assert.deepEqual(
+    await page.evaluate(() => [1, 2].map((id) => localStorage.getItem('fh3.collect.v1.' + id))),
+    [null, '1'],
+  );
+  await page.evaluate(() => {
+    File.prototype.text = async () => {
+      throw new Error('read failed');
+    };
+  });
+  await content.fill(valid.buffer.toString());
+  await file.setInputFiles(backupFile('failed.json', 3));
+  await error.filter({ hasText: /文件读取失败/ }).waitFor();
+  assert.equal(await content.inputValue(), '');
+  assert.ok(await submit.isDisabled());
+  await content.fill(valid.buffer.toString());
+  assert.ok(await error.isHidden());
+  await submit.click();
+  await page.reload();
+  await ready();
+  assert.deepEqual(
+    await page.evaluate(() => [1, 2].map((id) => localStorage.getItem('fh3.collect.v1.' + id))),
+    ['1', '0'],
+  );
+});
+test('late file reads cannot overwrite newer files, pasted content or an export', async () => {
+  await page.goto(url);
+  await ready();
+  await page.evaluate(() => {
+    const read = File.prototype.text;
+    File.prototype.text = function () {
+      if (this.name !== 'slow.json') return read.call(this);
+      return new Promise((resolve) => {
+        window.finishRead = () => resolve('stale');
+      });
+    };
+  });
+  await page.locator('#import-button').click();
+  const file = page.locator('#import-file'),
+    content = page.locator('#backup-content'),
+    slow = backupFile('slow.json', 1),
+    newer = backupFile('newer.json', 2);
+  await file.setInputFiles(slow);
+  assert.ok(await page.locator('#backup-submit').isDisabled());
+  await file.setInputFiles(newer);
+  await until(async () => (await content.inputValue()) === newer.buffer.toString());
+  await page.evaluate(() => window.finishRead());
+  assert.equal(await content.inputValue(), newer.buffer.toString());
+  await file.setInputFiles(slow);
+  assert.equal(await content.inputValue(), '');
+  assert.ok(await page.locator('#backup-submit').isDisabled());
+  await content.fill(newer.buffer.toString());
+  await page.evaluate(() => window.finishRead());
+  assert.equal(await content.inputValue(), newer.buffer.toString());
+  await file.setInputFiles(slow);
+  await page.locator('#cancel-backup').click();
+  await page.locator('#export-button').click();
+  const exported = await content.inputValue();
+  await page.evaluate(() => window.finishRead());
+  assert.equal(await content.inputValue(), exported);
+  assert.ok(await page.locator('#backup-submit').isEnabled());
+});
 test('malformed or duplicate backup IDs do not change progress', async () => {
   await page.goto(url);
   await ready();

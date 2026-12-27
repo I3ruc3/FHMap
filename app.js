@@ -651,6 +651,7 @@
     $('backup-content').placeholder =
       mode === 'import' ? '粘贴 ' + games[game].name + ' 导出的 JSON 备份…' : '';
     $('backup-submit').textContent = mode === 'export' ? '下载 JSON 备份' : '合并进度';
+    $('backup-submit').disabled = mode === 'import';
     $('backup-error').hidden = true;
     $('import-file').value = '';
     $('backup-dialog').showModal();
@@ -662,17 +663,36 @@
   $('replace-progress').addEventListener('change', () => {
     $('backup-submit').textContent = $('replace-progress').checked ? '替换进度' : '合并进度';
   });
-  $('import-file').addEventListener('change', async () => {
-    const file = $('import-file').files[0];
+  function updateImportState() {
+    $('backup-error').hidden = true;
+    $('backup-submit').disabled = !$('backup-content').value.trim();
+  }
+  $('backup-content').addEventListener('input', () => {
+    if (backupMode !== 'import') return;
+    $('import-file').value = '';
+    updateImportState();
+  });
+  $('import-file').addEventListener('change', async (event) => {
+    const input = event.currentTarget;
+    const file = input.files[0];
+    $('backup-content').value = '';
+    updateImportState();
     if (!file) return;
     if (file.size > 1024 * 1024) {
       backupError('文件过大，请选择本地图导出的 JSON 备份（最大 1 MB）。');
       return;
     }
+    // New selections, manual edits and reopening the dialog invalidate pending reads.
+    const isCurrent = () => $('backup-dialog').open && input.files[0] === file;
     try {
-      $('backup-content').value = await file.text();
-      $('backup-error').hidden = true;
+      const content = await file.text();
+      if (!isCurrent()) return;
+      $('backup-content').value = content;
+      updateImportState();
+      if ($('backup-submit').disabled) backupError('备份文件为空。');
     } catch {
+      if (!isCurrent()) return;
+      input.value = '';
       backupError('文件读取失败，请重试或粘贴内容。');
     }
   });
